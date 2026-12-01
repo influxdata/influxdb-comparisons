@@ -1,6 +1,17 @@
 module github.com/influxdata/influxdb-comparisons
 
-go 1.25.0
+// The go directive is the minimum Go version required to build this module
+// and the toolchain directive is the recommended Go version.
+//
+// CI (.github/workflows/build.yml) builds with the toolchain version (or the
+// go version when there is no toolchain directive) and with the latest patch
+// release of the previous Go minor version, which must satisfy the go
+// directive or CI fails. To upgrade Go, set the toolchain directive to the
+// latest Go release (e.g. go1.N.M) and the go directive to the previous
+// minor's .0 release (e.g. 1.N-1.0).
+go 1.26.0
+
+toolchain go1.27.4
 
 require (
 	github.com/gocql/gocql v1.0.0
