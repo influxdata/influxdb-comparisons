@@ -121,7 +121,7 @@ func (w *DefaultHTTPClient) Do(q *Query, opts *HTTPClientDoOptions) (lag float64
 					return
 				}
 
-				_, err = fmt.Fprintf(os.Stderr, "%s%s\n", prefix, pretty)
+				_, err = fmt.Fprintf(os.Stderr, "%s%s\n", prefix, pretty.String())
 				if err != nil {
 					return
 				}
