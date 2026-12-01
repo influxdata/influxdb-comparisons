@@ -337,6 +337,8 @@ Successful query validation implies that the benchmarking suite has end-to-end r
 
 Executing the benchmarks requires the Go compiler and tools to be installed on your system. See https://golang.org/doc/install for package downloads and installation. Once Go is configured you can proceed to installing and running the benchmark.
 
+The minimum Go version is specified in `go.mod`.
+
 ### Install
 
 Running benchmarks requires installing the data and query generators along with loaders and benchmarkers for the platforms you wish to test. For example, to install and run load tests for InfluxDB, execute:

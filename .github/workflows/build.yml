@@ -1,0 +1,88 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-versions:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.versions.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Test with the 'current' Go version from go.mod (the toolchain
+      # directive if present, otherwise the go directive) and the 'previous'
+      # Go minor version. The labels are fixed so the job names can be used
+      # as required status checks. If the previous minor version does not
+      # satisfy the go directive, its go version is left empty and that job
+      # fails.
+      - name: Determine Go versions to test
+        id: versions
+        run: |
+          go_directive="$(awk '$1 == "go" { print $2 }' go.mod)"
+          toolchain="$(awk '$1 == "toolchain" { print substr($2, 3) }' go.mod)"
+          current="${toolchain:-$go_directive}"
+
+          IFS=. read -r major minor _ <<< "$current"
+          IFS=. read -r _ min_minor _ <<< "$go_directive"
+          previous="${major}.$((minor - 1))"
+
+          if (( minor - 1 < min_minor )); then
+            echo "::warning::Cannot test previous Go ${previous}: go.mod requires go >= ${go_directive}"
+            previous=""
+          fi
+          matrix="{\"label\":\"current (go.mod)\",\"go\":\"${current}\"}"
+          matrix="${matrix},{\"label\":\"previous\",\"go\":\"${previous}\"}"
+          # GITHUB_OUTPUT is only set in Actions; allow running this locally
+          echo "matrix=[${matrix}]" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+
+  build:
+    needs: go-versions
+    name: build (go ${{ matrix.label }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.go-versions.outputs.matrix) }}
+    steps:
+      - name: Check Go version
+        if: matrix.go == ''
+        run: |
+          echo "::error::The previous Go minor version does not satisfy the go directive in go.mod (see the go-versions job)"
+          exit 1
+
+      - uses: actions/checkout@v7
+
+      # setup-go also sets GOTOOLCHAIN=local, so every go command uses
+      # exactly the version installed here. check-latest makes a major.minor
+      # go-version install the newest patch release of that minor version.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: true
+
+      - name: Show Go version
+        run: go version
+
+      - name: Verify go.mod/go.sum are tidy
+        run: go mod tidy -diff
+
+      - name: Build all packages and binaries
+        run: |
+          go build ./...
+          mkdir -p bin
+          go build -o bin/ ./cmd/...
+          ls -l bin
+
+      # The only tests (util/report) need live InfluxDB servers, so compile
+      # all test packages and run go test's vet checks without executing
+      # any tests. Remove -run once tests runnable in CI exist.
+      - name: Compile tests and run vet checks
+        run: go test -run '^$' ./...
