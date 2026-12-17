@@ -19,7 +19,7 @@ require (
 	github.com/google/flatbuffers v1.12.0
 	github.com/jackc/pgx/v4 v4.18.2
 	github.com/kisielk/og-rek v1.2.0
-	github.com/klauspost/compress v1.18.7
+	github.com/klauspost/compress v1.20.2
 	github.com/pelletier/go-toml v1.9.0
 	github.com/pkg/errors v0.9.1
 	github.com/pkg/profile v1.6.0
